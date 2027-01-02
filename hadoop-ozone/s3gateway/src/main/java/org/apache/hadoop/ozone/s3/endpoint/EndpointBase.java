@@ -849,10 +849,21 @@ public abstract class EndpointBase {
     }
 
     if (queryStart >= 0) {
-      for (NameValuePair param : URLEncodedUtils.parse(copyHeader.substring(queryStart + 1), UTF_8, '&')) {
+      String query = copyHeader.substring(queryStart + 1);
+      List<NameValuePair> params = URLEncodedUtils.parse(query, UTF_8, '&');
+      // The parser skips empty fields and unnamed parameters. Do not silently copy a truncated key.
+      if (params.size() != StringUtils.countMatches(query, '&') + 1) {
+        throw newError(INVALID_ARGUMENT, query);
+      }
+      for (NameValuePair param : params) {
+        if (!QueryParams.VERSION_ID.equals(param.getName())) {
+          throw newError(INVALID_ARGUMENT, param.getName());
+        }
+      }
+      for (NameValuePair param : params) {
         // A bare versionId has no value and must be rejected just like versionId=.
         String value = StringUtils.defaultString(param.getValue());
-        if (QueryParams.VERSION_ID.equals(param.getName()) && isUnsupportedVersionId(value)) {
+        if (isUnsupportedVersionId(value)) {
           throw newError(S3ErrorTable.NOT_IMPLEMENTED, value);
         }
       }

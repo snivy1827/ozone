@@ -47,7 +47,7 @@ public class TestObjectEndpoint {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "?versionId=null"})
+  @ValueSource(strings = {"", "?versionId=null", "?version%49d=null", "?versionId=null&versionId=null"})
   public void parseSourceHeaderWithEncodedQuestionMark(String query) throws OS3Exception {
     CopySource copySource = ObjectEndpoint.parseSourceHeader("/bucket1/dir/key%3FversionId%3Dabc" + query);
     assertEquals("bucket1", copySource.bucket());
@@ -55,9 +55,17 @@ public class TestObjectEndpoint {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"versionId=abc", "other=value&versionId=abc"})
+  @ValueSource(strings = {"versionId=abc", "versionId=null&versionId=abc"})
   public void parseSourceHeaderWithUnsupportedVersionId(String query) {
     assertErrorResponse(NOT_IMPLEMENTED, () -> ObjectEndpoint.parseSourceHeader("bucket1/key1?" + query));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"v=2.csv", "other", "other=value&versionId=abc", "versionId=null&other=value",
+      "versionId=abc&other=value", "versionId=&other=value", "a=1?b=2", "%76=2.csv", "", "=val",
+      "versionId=null&=val", "&versionId=null", "versionId=null&"})
+  public void parseSourceHeaderWithInvalidQuery(String query) {
+    assertErrorResponse(INVALID_ARGUMENT, () -> ObjectEndpoint.parseSourceHeader("bucket1/report?" + query));
   }
 
   @ParameterizedTest

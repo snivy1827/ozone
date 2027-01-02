@@ -809,8 +809,10 @@ class TestObjectPut {
   }
 
   @ParameterizedTest
-  @CsvSource({"versionId=abc, NOT_IMPLEMENTED", "versionId=null;abc, NOT_IMPLEMENTED", "versionId=, INVALID_ARGUMENT"})
-  void testCopyWithInvalidSourceVersionId(String query, S3ErrorTable error) throws IOException {
+  @CsvSource({"versionId=abc, NOT_IMPLEMENTED", "versionId=null;abc, NOT_IMPLEMENTED", "versionId=, INVALID_ARGUMENT",
+      "v=2.csv, INVALID_ARGUMENT", "versionId=null&v=2.csv, INVALID_ARGUMENT", "'', INVALID_ARGUMENT",
+      "=val, INVALID_ARGUMENT", "versionId=null&=val, INVALID_ARGUMENT", "versionId=abc&other=value, INVALID_ARGUMENT"})
+  void testCopyWithInvalidSourceQuery(String query, S3ErrorTable error) throws IOException {
     assertSucceeds(() -> putObject(CONTENT));
     String uploadId = initiateMultipartUpload(objectEndpoint, DEST_BUCKET_NAME, DEST_KEY);
     when(headers.getHeaderString(COPY_SOURCE_HEADER)).thenReturn(BUCKET_NAME + "/" + urlEncode(KEY_NAME) + "?" + query);
